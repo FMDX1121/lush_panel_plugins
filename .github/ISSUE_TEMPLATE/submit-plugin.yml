@@ -1,0 +1,57 @@
+name: 提交插件
+description: 提交你的插件到社区索引
+title: "[插件提交] "
+labels: ["submit-plugin"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## 提交说明
+        提交后插件会进入**社区索引**（`verified: false`）。
+        管理员审核后会决定是否收录到官方索引。
+        请确保你的仓库有 `manifest.json` 且符合规范。
+
+  - type: input
+    id: plugin_id
+    attributes:
+      label: 插件 ID
+      description: 与 manifest.json 中的 id 一致（小写字母、数字、下划线）
+      placeholder: "my_plugin"
+    validations:
+      required: true
+
+  - type: input
+    id: repo_url
+    attributes:
+      label: 仓库地址
+      description: 插件源码仓库 URL
+      placeholder: "https://github.com/yourname/your-plugin"
+    validations:
+      required: true
+
+  - type: input
+    id: download_url
+    attributes:
+      label: 下载地址
+      description: 插件 zip 的直接下载 URL（通常为 Releases 资产）
+      placeholder: "https://github.com/yourname/your-plugin/releases/latest/download/plugin.zip"
+    validations:
+      required: true
+
+  - type: input
+    id: manifest_url
+    attributes:
+      label: manifest.json 地址
+      description: raw 格式的 manifest.json URL（用于自动提取名称/版本/描述）
+      placeholder: "https://raw.githubusercontent.com/yourname/your-plugin/main/manifest.json"
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充说明（可选）
+      description: 插件功能简介、依赖要求等
+      placeholder: "这个插件用于..."
+    validations:
+      required: false
