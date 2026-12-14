@@ -89,7 +89,7 @@ def main():
     plugin_id = manifest.get("id", "").strip()
     if not plugin_id:
         print("manifest.json 缺少 id")
-        raise SystemExit(1
+        raise SystemExit(1)
 
     download_url = (
         download_url_override
