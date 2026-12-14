@@ -2,7 +2,12 @@ name: 自动收录社区插件
 
 on:
   issues:
-    types: [opened, labeled]
+    types: [opened, labeled, reopened]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "要处理的 Issue 编号"
+        required: true
 
 permissions:
   contents: write
@@ -10,7 +15,6 @@ permissions:
 
 jobs:
   add-plugin:
-    if: contains(github.event.issue.labels.*.name, 'submit-plugin')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -21,55 +25,89 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Parse issue and add to index
+      # 如果是手动触发，通过 API 拉 issue 内容
+      - name: Fetch issue (manual trigger)
+        if: github.event_name == 'workflow_dispatch'
+        id: fetch
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = await github.rest.issues.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: ${{ inputs.issue_number }},
+            });
+            core.setOutput('body', issue.data.body || '');
+            core.setOutput('number', String(issue.data.number));
+
+      # 判断是否是插件提交（body 里要有"仓库地址"）
+      - name: Detect plugin issue
+        id: detect
         env:
-          ISSUE_BODY: ${{ github.event.issue.body }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event_name == 'workflow_dispatch' && steps.fetch.outputs.body || github.event.issue.body }}
+        run: |
+          if echo "$BODY" | grep -q "仓库地址"; then
+            echo "is_plugin=true" >> $GITHUB_OUTPUT
+          else
+            echo "非插件提交 Issue，跳过"
+            echo "is_plugin=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Parse issue and add to index
+        if: steps.detect.outputs.is_plugin == 'true'
+        id: add
+        env:
+          ISSUE_BODY: ${{ github.event_name == 'workflow_dispatch' && steps.fetch.outputs.body || github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event_name == 'workflow_dispatch' && steps.fetch.outputs.number || github.event.issue.number }}
         run: python3 .github/scripts/add_community.py
 
       - name: Commit changes
+        if: steps.detect.outputs.is_plugin == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add community/index.json
-          git diff --cached --quiet || git commit -m "chore: auto-add community plugin from #${{ github.event.issue.number }}"
+          git diff --cached --quiet || git commit -m "chore: auto-add community plugin from #${{ github.event.issue.number || inputs.issue_number }}"
 
       - name: Push
+        if: steps.detect.outputs.is_plugin == 'true'
         run: git push
 
       - name: Comment success
-        if: success()
+        if: steps.detect.outputs.is_plugin == 'true' && success()
         uses: actions/github-script@v7
         with:
           script: |
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
+            const issueNumber = ${{ github.event.issue.number || inputs.issue_number }};
+            await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: '已自动收录到社区索引。管理员审核后会决定是否移入官方。'
-            })
-            github.rest.issues.addLabels({
-              issue_number: context.issue.number,
+              issue_number: issueNumber,
+              body: '已自动收录到社区索引（`community/index.json`）。管理员审核后可能移入官方。'
+            });
+            await github.rest.issues.addLabels({
               owner: context.repo.owner,
               repo: context.repo.repo,
+              issue_number: issueNumber,
               labels: ['added']
-            })
-      
+            });
+
       - name: Comment failure
-        if: failure()
+        if: steps.detect.outputs.is_plugin == 'true' && failure()
         uses: actions/github-script@v7
         with:
           script: |
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
+            const issueNumber = ${{ github.event.issue.number || inputs.issue_number }};
+            await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
+              issue_number: issueNumber,
               body: [
                 '自动收录失败，常见原因：',
                 '- 仓库不公开',
-                '- 分支根目录没有 `manifest.json`（只检查了 `main` 和 `master`）',
+                '- 分支根目录没有 `manifest.json`（检查了 `main` 和 `master`）',
                 '- manifest 里缺少 `id` 字段',
                 '',
-                '请看 Actions 日志定位问题：' + `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions`
+                '请查看 Actions 日志定位：' + `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions`
               ].join('\n')
-            })
+            });
