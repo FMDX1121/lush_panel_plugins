@@ -2,7 +2,7 @@ name: 自动收录社区插件
 
 on:
   issues:
-    types: [opened, labeled, reopened]
+    types: [opened, labeled, reopened, closed]
   workflow_dispatch:
     inputs:
       issue_number:
@@ -15,6 +15,7 @@ permissions:
 
 jobs:
   add-plugin:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -25,7 +26,6 @@ jobs:
         with:
           python-version: "3.11"
 
-      # 如果是手动触发，通过 API 拉 issue 内容
       - name: Fetch issue (manual trigger)
         if: github.event_name == 'workflow_dispatch'
         id: fetch
@@ -40,7 +40,6 @@ jobs:
             core.setOutput('body', issue.data.body || '');
             core.setOutput('number', String(issue.data.number));
 
-      # 判断是否是插件提交（body 里要有"仓库地址"）
       - name: Detect plugin issue
         id: detect
         env:
@@ -83,7 +82,7 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: issueNumber,
-              body: '已自动收录到社区索引（`community/index.json`）。管理员审核后可能移入官方。'
+              body: '已自动收录到社区索引（`community/index.json`）。管理员审核后可能移入官方。\n\n**关闭本 Issue 即视为撤回插件**，会从社区索引移除。'
             });
             await github.rest.issues.addLabels({
               owner: context.repo.owner,
@@ -105,9 +104,49 @@ jobs:
               body: [
                 '自动收录失败，常见原因：',
                 '- 仓库不公开',
-                '- 分支根目录没有 `manifest.json`（检查了 `main` 和 `master`）',
+                '- 分支根目录没有 `manifest.json`',
                 '- manifest 里缺少 `id` 字段',
+                '- **id 已在官方索引中**',
+                '- **id 已被其他仓库收录（来源冲突）**',
                 '',
-                '请查看 Actions 日志定位：' + `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions`
+                '详见 Actions 日志：' + `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions`
               ].join('\n')
+            });
+
+  remove-plugin:
+    if: github.event.action == 'closed' && contains(github.event.issue.labels.*.name, 'added')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Remove from index
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: python3 .github/scripts/remove_community.py
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add community/index.json
+          git diff --cached --quiet || git commit -m "chore: remove community plugin from closed #${{ github.event.issue.number }}"
+
+      - name: Push
+        run: git push
+
+      - name: Comment removed
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: ${{ github.event.issue.number }},
+              body: '已从社区索引移除。需要重新提交时新建一个 Issue 即可。'
             });
