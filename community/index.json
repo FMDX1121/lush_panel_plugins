@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-15T11:44:04Z",
+  "updated_at": "2026-12-15T11:50:27Z",
   "plugins": [
     {
       "id": "plugin_repo",
@@ -14,6 +14,19 @@
       "verified": false,
       "submitted_at": "2026-12-15T11:44:04Z",
       "issue_number": "5"
+    },
+    {
+      "id": "coupon",
+      "name": "优惠券",
+      "description": "折扣/立减优惠券，可用于商店购买、头衔申请，并可作为兑换码和抽奖奖励",
+      "author": "FMDX",
+      "version": "1.1.1",
+      "repo_url": "https://github.com/FMDX1121/lush_coupon",
+      "download_url": "https://github.com/FMDX1121/lush_coupon/releases/latest/download/plugin.zip",
+      "tags": [],
+      "verified": false,
+      "submitted_at": "2026-12-15T11:50:27Z",
+      "issue_number": "6"
     }
   ]
 }
