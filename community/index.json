@@ -1,6 +1,19 @@
 {
   "version": 1,
-  "updated_at": "2026-12-14T17:25:28Z",
+  "updated_at": "2026-12-15T11:44:04Z",
   "plugins": [
+    {
+      "id": "plugin_repo",
+      "name": "插件仓库",
+      "description": "从官方和社区索引浏览、安装插件",
+      "author": "FMDX",
+      "version": "1.1.0",
+      "repo_url": "https://github.com/FMDX1121/lush_repo",
+      "download_url": "https://github.com/FMDX1121/lush_repo/releases/latest/download/plugin.zip",
+      "tags": [],
+      "verified": false,
+      "submitted_at": "2026-12-15T11:44:04Z",
+      "issue_number": "5"
+    }
   ]
 }
