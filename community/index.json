@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-15T11:50:27Z",
+  "updated_at": "2026-12-17T14:12:30Z",
   "plugins": [
     {
       "id": "plugin_repo",
@@ -27,6 +27,19 @@
       "verified": false,
       "submitted_at": "2026-12-15T11:50:27Z",
       "issue_number": "6"
+    },
+    {
+      "id": "ftp_server",
+      "name": "FTP 文件服务",
+      "description": "通过 FTP 协议访问文件管理器根目录。使用面板管理员账号登录。",
+      "author": "FMDX",
+      "version": "1.0.0",
+      "repo_url": "https://github.com/FMDX1121/lush_ftp",
+      "download_url": "https://github.com/FMDX1121/lush_ftp/releases/latest/download/plugin.zip",
+      "tags": [],
+      "verified": false,
+      "submitted_at": "2026-12-17T14:12:30Z",
+      "issue_number": "7"
     }
   ]
 }
